@@ -1,6 +1,6 @@
 {
   "name": "agent-safety-kernel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency Node.js 22+ ESM microkernel for AI agent safety: monotonic taint guard, loopback Streamable HTTP MCP client, hardened git worktree orchestrator, fail-closed review/decision gates, immutable guardrail probes, durable JSONL WAL tasks, and verifier evidence envelopes.",
   "type": "module",
   "license": "MIT",

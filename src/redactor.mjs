@@ -1,6 +1,6 @@
 const DEFAULT_MASK = '[redacted]';
 
-const SENSITIVE_KEY_RE = /^(?:x[-_]?api[-_]?key|api[-_]?key|proxy[-_]?authorization|authorization|(?:set[-_])?cookie|password|passwd|client[-_]?secret|refresh[-_]?token|access[-_]?token|bearer[-_]?token|experimental[-_]?bearer[-_]?token|auth[-_]?token|private[-_]?key|secret[-_]?path|secret|token)$/i;
+const SENSITIVE_KEY_RE = /^(?:x[-_]?api[-_]?key|api[-_]?key|proxy[-_]?authorization|authorization|(?:set[-_])?cookie|password|passwd|pwd|client[-_]?secret|refresh[-_]?token|access[-_]?token|bearer[-_]?token|experimental[-_]?bearer[-_]?token|id[-_]?token|auth[-_]?token|access[-_]?key|private[-_]?key|secret[-_]?path|secret|token)$|(?:^|[_-])(?:api[_-]?key|x[_-]?api[_-]?key|access[_-]?key|secret|client[_-]?secret|password|passwd|pwd|access[_-]?token|refresh[_-]?token|bearer[_-]?token|id[_-]?token|auth[_-]?token|authorization|cookie|set[_-]?cookie|private[_-]?key)(?:$|[_-])|(?:^|[_-])token$/i;
 const fieldCore = /(?:x[-_]?api[-_]?key|api[-_]?key|client[-_]?secret|refresh[-_]?token|access[-_]?token|bearer[-_]?token|experimental[-_]?bearer[-_]?token|secret[-_]?path|auth[-_]?token|private[-_]?key|password|passwd|secret|token)/;
 const fields = new RegExp(`(?:[a-z0-9]+[-_])?${fieldCore.source}`);
 const pem = /-----BEGIN ([A-Z0-9 -]*?PRIVATE KEY)-----[\s\S]*?(?:-----END \1-----|$)/;
@@ -40,7 +40,11 @@ function applyCustomRule(text, customRule, mask) {
 }
 
 export function isSensitiveKey(key) {
-  return typeof key === 'string' && SENSITIVE_KEY_RE.test(key.trim());
+  if (typeof key !== 'string') return false;
+  const trimmed = key.trim();
+  if (!trimmed) return false;
+  const normalized = trimmed.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
+  return SENSITIVE_KEY_RE.test(trimmed) || SENSITIVE_KEY_RE.test(normalized);
 }
 
 export function maskSecret(key) {

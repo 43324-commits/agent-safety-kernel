@@ -15,7 +15,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { check, renameWithRetry, writeJson } from './internal/fs-utils.mjs';
-import { redactText } from './redactor.mjs';
+import { isSensitiveKey, redactText } from './redactor.mjs';
 
 export const TASK_STATUSES = Object.freeze(['running', 'interrupted', 'completed', 'failed', 'cancelled']);
 export const TERMINAL_TASK_STATUSES = Object.freeze(['completed', 'failed', 'cancelled']);
@@ -46,7 +46,6 @@ const INPUT_STEP_STATUS_SET = new Set(INPUT_STEP_STATUSES);
 const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const TYPE_RE = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,63}$/;
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const SENSITIVE_KEY_RE = /(?:^|[_-])(?:api[_-]?key|x[_-]?api[_-]?key|access[_-]?key|secret|client[_-]?secret|password|passwd|pwd|access[_-]?token|refresh[_-]?token|bearer[_-]?token|id[_-]?token|auth[_-]?token|authorization|cookie|set[_-]?cookie|private[_-]?key)(?:$|[_-])|(?:^|[_-])token$/;
 
 const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
 const WINDOWS_TRANSIENT_FS_ERRORS = new Set(['EPERM', 'EACCES', 'EBUSY']);
@@ -67,13 +66,6 @@ function isTransientFsError(err, platform = process.platform) {
   return platform === 'win32'
     ? WINDOWS_TRANSIENT_FS_ERRORS.has(code)
     : POSIX_TRANSIENT_FS_ERRORS.has(code);
-}
-
-function isSensitiveKey(key) {
-  const normalized = String(key ?? '')
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .toLowerCase();
-  return SENSITIVE_KEY_RE.test(normalized);
 }
 
 function sanitizeSingleLine(value) {
